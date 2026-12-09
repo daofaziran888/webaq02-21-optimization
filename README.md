@@ -70,3 +70,43 @@ npm run build
 - 状态流转由 `local-service.ts` 统一落盘，模块级字段校验和动作规则在
   `frontend/src/domain/<模块>.ts`，共享页面不写业务判断。
 - 想回到初始数据：清掉浏览器里 `survey-field-desk:entries` 这一项，或调用 `resetModule(模块)`。
+
+## 界址记录定位 → 内业审查核对（图7010 / P71 场景）
+
+针对「按界址点号选侧办理」的专项链路，新增了三块工作台，数据与通用模块共用同一份
+`localStorage`（`survey-field-desk:entries`），核对轮次的工作流状态另存在
+`survey-field-desk:boundary-check:v1`：
+
+- `src/data/boundary-scenario.ts`：图7010 / P71 场景的规范数据
+  （P71 北侧 P71–P72 边两份有效实测 12.90 / 13.15、规划原定范围 13.00 米；
+  P710 另一侧 99.90 米的历史通过轮次），并作为 boundary/review/report 种子行追加。
+- `src/domain/boundary-check.ts`：
+  - `codeTokenMatches` / `fieldValueMatches`：编号记号精确匹配，查 `P71` 不会命中 `P710`，
+    同一点的多份实测按「侧边编号 / 图幅+点号+地点」归并为一侧，保证查全；
+  - `locateSides` / `buildSides`：按边聚合地点、所在宗地、宗地号、登记凭据号、界址记录号，
+    关联只走边自身的图幅号 / 侧边编号 / 登记号 / 宗地名，不用点号前后缀猜邻宗地；
+  - `confirmSideCheck`：同一笔「核对通过」申请不指定读数版本时，按
+    「组长签认优先 → 同权威最晚到达」确定采用值（默认 13.15 米），另一份（12.90 米）
+    作为未采用版本写入 `CheckRound` 并镜像一条 review 记录（含采用边长、地点、登记凭据号）；
+    也支持 `readingId` 显式按某份读数发起新一轮复核；
+  - `requestSupplement` / `continueSideByOriginalNumber`：退回补资料时暂停本侧，
+    另一侧历史通过记录仍按原编号（`BOUN-7010-P710`）继续办理；
+  - `buildReportReview` / `recordReportDecision`：报告复核分别读取采用值与未采用值，
+    对照 13.00 米阈值给出「提交原定界址（13.15 ≥ 13.00）」或
+    「交回绘图员调整范围（12.90 < 13.00）」。
+- 界面：
+  - `src/components/BoundaryLocatorPanel.vue`（`/boundary` 顶部）：点号定位、固定高度结果视口、
+    稳定的「核对操作」坞（`data-testid="check-operation-entry"`）。390×844 视口下在
+    P71 / P710 两条输入间切换，核对操作纵向位移为 0（要求 ≤ 48px）；
+  - `src/components/SheetAnalysisPanel.vue`：图7010 分析按侧分列读数与凭据，不再把
+    12.90 / 13.15 与 99.90 混在一条摘要里；
+  - `src/components/BoundaryReviewPanel.vue`（`/review` 顶部）：宗地/凭据核对、两份读数的
+    经办人核对与组长签认、单笔核对通过、补资料、另一侧原编号续办、审查轮次反查；
+  - `src/components/ReportEdgeReviewPanel.vue`（`/report` 顶部）：采用/未采用边长对照与报告去向。
+- 通用筛选 `filterRows` 对编号类字段改用同一套精确记号匹配；窄屏下数据表改为单行紧凑 +
+  横向滚动，结果 1→2 条时旧「跨模块数据流分析」入口位移约 45px（原约 155px）。
+- 领域断言见 `src/__tests__/boundary-check.test.ts`（12 条，`npm test` 全量 107 条通过）；
+  另用 Playwright + 系统 Chromium 在 390×844 视口下完成了 49 项端到端断言
+  （检索精度、≤48px 几何位移、默认/指定读数两条采用分支、补资料与原编号续办、
+  localStorage 反查、精简夹具注入、dev 与 production 构建各跑一遍）。
+

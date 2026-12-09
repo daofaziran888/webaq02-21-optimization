@@ -18,6 +18,7 @@
 
 import { listRows, allRows, saveRows } from '@/data/local-store'
 import type { EntryRow } from '@/data/types'
+import { linkReviewToSides } from './boundary-check'
 
 /* ------------------------------------------------------------------ */
 /* 类型定义                                                           */
@@ -219,27 +220,26 @@ export function flowControlTransform(): CrossModuleOutput[] {
 /* ------------------------------------------------------------------ */
 
 export function flowBoundaryReviewCheck(): CrossModuleOutput[] {
-  const boundaries = listRows('boundary').filter(r => r.status === '已确认')
   const reviews = listRows('review')
   const outputs: CrossModuleOutput[] = []
 
   for (const review of reviews) {
-    // 审查结论与相邻宗地关联
-    const relatedBoundaries = boundaries.filter(b =>
-      String(review['图幅编号']).includes(String(b['登记编号']).replace('BOUN-', '')) ||
-      String(review['审查结论']).includes(String(b['相邻宗地']))
-    )
-    if (relatedBoundaries.length > 0) {
-      const lengths = relatedBoundaries.map(b => String(b['边长距离']))
-      outputs.push({
-        sourceModule: 'boundary',
-        sourceId: Number(relatedBoundaries[0].id),
-        sourceField: '边长距离',
-        targetModule: 'review',
-        targetId: Number(review.id),
-        summary: `审查图幅 ${review['图幅编号']}，核对界址 ${relatedBoundaries.length} 条，边长: ${lengths.join(', ')}m，结论: ${review['审查结论']}`,
-        status: 'linked',
-      })
+    // 按「侧边」精确关联：图幅号 / 侧边编号 / 登记凭据号 / 宗地名，
+    // 不再用点号前缀或 includes 把同一图幅上的不同边混在一起。
+    const linkedSides = linkReviewToSides(review)
+    if (linkedSides.length > 0) {
+      for (const side of linkedSides) {
+        const lengths = side.readings.map((r) => `${r.value.toFixed(2)}m`)
+        outputs.push({
+          sourceModule: 'boundary',
+          sourceId: Number(side.rawRows[0]?.id ?? 0),
+          sourceField: '边长距离',
+          targetModule: 'review',
+          targetId: Number(review.id),
+          summary: `审查图幅 ${review['图幅编号']}：${side.location}（点号 ${side.pointCode}，宗地 ${side.parcelName} ${side.parcelNo}，登记凭据 ${side.credentialNo}）单列核对，实测读数 ${lengths.length ? lengths.join('、') : '无数值'}，结论：${review['审查结论']}`,
+          status: 'linked',
+        })
+      }
     } else {
       outputs.push({
         sourceModule: 'boundary',
@@ -247,7 +247,7 @@ export function flowBoundaryReviewCheck(): CrossModuleOutput[] {
         sourceField: '界址点号',
         targetModule: 'review',
         targetId: Number(review.id),
-        summary: `审查 ${review['图幅编号']} 未关联界址边长数据`,
+        summary: `审查 ${review['图幅编号']} 未按图幅/登记号/宗地关联到任何界址边`,
         status: 'unlinked',
       })
     }

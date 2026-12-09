@@ -1,4 +1,9 @@
 import type { EntryRow } from './types'
+import {
+  BOUNDARY_SCENARIO_ROWS,
+  REPORT_SCENARIO_ROWS,
+  REVIEW_SCENARIO_ROWS,
+} from './boundary-scenario'
 
 // 示例数据：首次打开时播种，之后浏览器里的改动优先，重置才会回到这份。
 export const SEED_ROWS: Record<string, EntryRow[]> = {
@@ -492,7 +497,8 @@ export const SEED_ROWS: Record<string, EntryRow[]> = {
       "负责人": "界址记录样例3",
       "生效版本": "界址记录样例3",
       "附注": "界址记录样例3"
-    }
+    },
+    ...BOUNDARY_SCENARIO_ROWS
   ],
   "review": [
     {
@@ -533,7 +539,8 @@ export const SEED_ROWS: Record<string, EntryRow[]> = {
       "负责人": "内业审查样例3",
       "生效版本": "内业审查样例3",
       "附注": "内业审查样例3"
-    }
+    },
+    ...REVIEW_SCENARIO_ROWS
   ],
   "report": [
     {
@@ -574,7 +581,8 @@ export const SEED_ROWS: Record<string, EntryRow[]> = {
       "负责人": "测绘报告样例3",
       "生效版本": "测绘报告样例3",
       "附注": "测绘报告样例3"
-    }
+    },
+    ...REPORT_SCENARIO_ROWS
   ],
   "archive": [
     {

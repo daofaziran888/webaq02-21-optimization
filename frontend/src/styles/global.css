@@ -294,3 +294,45 @@ h2 {
 .output-summary { flex: 1; }
 .output-meta { font-size: 10px; color: var(--muted); white-space: nowrap; }
 .flow-more { font-size: 11px; color: var(--muted); text-align: center; margin: 6px 0 0; }
+
+/* ------------------------------------------------------------------ */
+/* 390px 窄视口下的数据表：保持单行紧凑 + 横向滚动，                     */
+/* 避免查询结果从 1 条变 2 条时单行被动作按钮撑到 ~155px，               */
+/* 进而把下方分析入口 / 核对操作纵向推动超过阈值。                       */
+/* ------------------------------------------------------------------ */
+@media (max-width: 720px) {
+  .table-scroll {
+    -webkit-overflow-scrolling: touch;
+    max-height: 62vh;
+    overflow-y: auto;
+  }
+  .data-table {
+    min-width: 760px;
+  }
+  .data-table th,
+  .data-table td {
+    white-space: nowrap;
+    padding: 7px 10px;
+  }
+  .data-table td:nth-child(n + 4) {
+    max-width: 220px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .data-table .row-actions {
+    flex-wrap: nowrap;
+    min-width: 0;
+  }
+  .data-table .row-actions .link {
+    min-height: 30px;
+    padding: 3px 6px;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+  /* 新增界址核对工作台在窄屏下的横向留白收敛 */
+  .locator-card,
+  .review-panel,
+  .report-edge-panel {
+    padding: 12px;
+  }
+}

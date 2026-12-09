@@ -15,6 +15,10 @@
       </div>
     </header>
 
+    <BoundaryLocatorPanel v-if="meta.key === 'boundary'" />
+    <BoundaryReviewPanel v-else-if="meta.key === 'review'" />
+    <ReportEdgeReviewPanel v-else-if="meta.key === 'report'" />
+
     <div class="stat-row">
       <article v-for="item in stats" :key="item.label" class="stat-card">
         <span class="stat-label">{{ item.label }}</span>
@@ -141,6 +145,9 @@ import {
 import type { EntryRow } from '@/data/types'
 import { executeAllFlows } from '@/domain/cross-module'
 import type { CrossModuleFlow } from '@/domain/cross-module'
+import BoundaryLocatorPanel from '@/components/BoundaryLocatorPanel.vue'
+import BoundaryReviewPanel from '@/components/BoundaryReviewPanel.vue'
+import ReportEdgeReviewPanel from '@/components/ReportEdgeReviewPanel.vue'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)

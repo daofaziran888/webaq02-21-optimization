@@ -1,5 +1,6 @@
 import type { EntryRow } from '@/data/types'
 import { listRows } from '@/data/local-store'
+import { linkReviewToSides } from './boundary-check'
 
 export const MODULE = 'review'
 export const ENTITY = '内业审查'
@@ -41,14 +42,11 @@ export function reviewConclusionStats(): Record<string, number> {
   return stats
 }
 
-/** 按图幅编号查找关联的界址记录 */
+/** 按图幅编号 / 侧边编号 / 登记凭据精确查找关联的界址记录（按侧归并后的原始行） */
 export function reviewLinkedBoundaries(reviewId: number): EntryRow[] {
   const review = listRows('review').find(r => Number(r.id) === reviewId)
   if (!review) return []
-  const boundaries = listRows('boundary')
-  return boundaries.filter(b =>
-    String(review['图幅编号']).includes(String(b['登记编号']).replace('BOUN-', ''))
-  )
+  return linkReviewToSides(review).flatMap(side => side.rawRows)
 }
 
 /** 按审查人员统计工作量 */

@@ -1,5 +1,6 @@
 import type { EntryRow } from '@/data/types'
 import { listRows } from '@/data/local-store'
+import { buildSides, linkReviewToSides } from './boundary-check'
 
 export const MODULE = 'boundary'
 export const ENTITY = '界址记录'
@@ -56,17 +57,20 @@ export function boundaryByParcel(): Map<string, EntryRow[]> {
   return map
 }
 
-/** 检查界址记录是否有对应的内业审查 */
+/** 检查界址记录是否有对应的内业审查（按图幅/侧边/登记号精确关联，不再用点号前缀） */
 export function boundaryReviewMatched(): { matched: number; unmatched: number } {
   const boundaries = listRows('boundary')
   const reviews = listRows('review')
+  const linkedRowIds = new Set<number>()
+  for (const review of reviews) {
+    for (const side of linkReviewToSides(review)) {
+      for (const row of side.rawRows) linkedRowIds.add(Number(row.id))
+    }
+  }
   let matched = 0
   let unmatched = 0
   for (const b of boundaries) {
-    const found = reviews.some(r =>
-      String(r['图幅编号']).includes(String(b['登记编号']).replace('BOUN-', ''))
-    )
-    if (found) matched++
+    if (linkedRowIds.has(Number(b.id))) matched++
     else unmatched++
   }
   return { matched, unmatched }
